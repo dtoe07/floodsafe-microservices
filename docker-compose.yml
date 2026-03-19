@@ -1,0 +1,41 @@
+services:
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "80:80" # Exposes the gateway to the internet/local network
+    volumes:
+      # Map local config to the internal Nginx config path
+      # ':ro' means Read-Only (the container can't change your file)
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - location-service
+      - elevation-service
+    networks:
+      - flood-net
+
+  location-service:
+    build: ./location-service
+    environment:
+      - PORT=3001
+    networks:
+      - flood-net
+
+  elevation-service:
+    build: ./elevation-service
+    environment:
+      - PORT=3002
+    networks:
+      - flood-net
+
+  client:
+    image: nginx:alpine
+    ports:
+      - "3000:80"
+    volumes:
+      - ./client:/usr/share/nginx/html:ro
+    networks:
+      - flood-net
+
+networks:
+  flood-net:
+    driver: bridge
